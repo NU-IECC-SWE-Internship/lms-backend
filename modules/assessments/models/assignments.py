@@ -1,0 +1,79 @@
+import uuid
+from decimal import Decimal
+
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+
+class Assignment(models.Model):
+    """Represents a lesson assignment that students can submit work for."""
+
+    assignment_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    lesson_id = models.UUIDField(db_index=True)
+    title = models.CharField(max_length=255)
+    instructions = models.TextField(blank=True, default='')
+    files_url = models.JSONField(default=list, blank=True)
+    max_score = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    due_at = models.DateTimeField(null=True, blank=True)
+    allow_late_submission = models.BooleanField(default=True)
+    late_penalty_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        validators=[
+            MinValueValidator(Decimal('0.00')),
+            MaxValueValidator(Decimal('100.00')),
+        ],
+    )
+
+    class Meta:
+        db_table = 'assignment'
+        ordering = ['due_at', 'title']
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Submission(models.Model):
+    """Represents a student's single submission for an assignment."""
+
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        SUBMITTED = 'submitted', 'Submitted'
+        LATE = 'late', 'Late'
+        GRADED = 'graded', 'Graded'
+        RETURNED = 'returned', 'Returned'
+
+    submission_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    assignment = models.ForeignKey(
+        Assignment,
+        on_delete=models.CASCADE,
+        related_name='submissions',
+        db_column='assignment_id',
+    )
+    enrollment_id = models.UUIDField(db_index=True)
+    file_url = models.CharField(max_length=500, blank=True, default='')
+    answer_text = models.TextField(blank=True, default='')
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=50,
+        choices=Status.choices,
+        default=Status.SUBMITTED,
+    )
+
+    class Meta:
+        db_table = 'submission'
+        ordering = ['-submitted_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['assignment', 'enrollment_id'],
+                name='unique_assignment_enrollment_submission',
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f'Submission {self.submission_id} for {self.assignment_id}'
