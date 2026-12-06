@@ -41,7 +41,8 @@ INSTALLED_APPS = [
     'modules.accounts.apps.AccountsConfig',
     "modules.courses.apps.CoursesConfig",
     "modules.learning.apps.LearningConfig",
-"modules.community.apps.CommunityConfig",
+    "modules.community.apps.CommunityConfig",
+    "modules.audit.apps.AuditConfig",
 ]
 
 MIDDLEWARE = [
