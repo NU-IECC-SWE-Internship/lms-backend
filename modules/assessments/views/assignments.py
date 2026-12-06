@@ -2,7 +2,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from modules.common.utils import filter_by_uuid_param
+from ...common.utils import filter_by_uuid_param
 
 from ..models import Assignment, Submission
 from ..serializers import AssignmentSerializer, SubmissionSerializer

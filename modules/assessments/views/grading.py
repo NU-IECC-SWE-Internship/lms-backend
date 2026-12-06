@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import mixins, viewsets
 
-from modules.common.utils import filter_by_uuid_param
+from ...common.utils import filter_by_uuid_param
 
 from ..models import Grade, QuizAnswer, Submission
 from ..serializers import GradeSerializer, QuizAnswerGradeSerializer

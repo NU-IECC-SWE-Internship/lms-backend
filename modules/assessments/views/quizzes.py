@@ -3,7 +3,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from modules.common.utils import filter_by_uuid_param
+from ...common.utils import filter_by_uuid_param
 
 from ..models import (
     AcceptedAnswer,

@@ -1,9 +1,9 @@
 import uuid
 from decimal import Decimal
 
-from modules.accounts.models import Instructor, Student, User
-from modules.courses.models import Category, Course, Lesson, Module
-from modules.learning.models import Enrollment
+from ...accounts.models import Instructor, Student, User
+from ...courses.models import Category, Course, Lesson, Module
+from ...learning.models import Enrollment
 
 
 def create_assessment_context(suffix: str | None = None) -> dict:

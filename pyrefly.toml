@@ -1,0 +1,9 @@
+search-path = ["."]
+project-excludes = [
+    "**/migrations/**",
+    "**/staticfiles/**",
+]
+
+[errors]
+missing-attribute = false
+untyped-import = false

@@ -1,8 +1,8 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from modules.courses.models import Lesson
-from modules.learning.models import Enrollment
+from ...courses.models import Lesson
+from ...learning.models import Enrollment
 
 from ..models import (
     AcceptedAnswer,
