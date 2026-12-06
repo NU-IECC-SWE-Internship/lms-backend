@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "modules.courses.apps.CoursesConfig",
     "modules.learning.apps.LearningConfig",
 "modules.community.apps.CommunityConfig",
+"modules.commerce.apps.CommerceConfig",
 ]
 
 MIDDLEWARE = [
