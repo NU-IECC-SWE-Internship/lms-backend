@@ -74,6 +74,8 @@ class SubmissionSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         instance = self.instance
+        if instance is not None and instance.status == Submission.Status.GRADED:
+            raise serializers.ValidationError('Graded submissions cannot be modified.')
         assignment = attrs.get('assignment', instance.assignment if instance else None)
         enrollment = attrs.get('enrollment', instance.enrollment if instance else None)
         status = attrs.get('status', instance.status if instance else Submission.Status.SUBMITTED)

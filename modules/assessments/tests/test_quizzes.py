@@ -1,5 +1,7 @@
+from datetime import timedelta
 from decimal import Decimal
 
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -287,3 +289,63 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
             format='json',
         )
         self.assertEqual(bad_answer.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_read_only_grade_fields_and_time_limit_expiration(self):
+        quiz = Quiz.objects.create(
+            lesson=self.lesson,
+            title='Timed Quiz',
+            time_limit_minutes=15,
+            passing_score=Decimal('1.00'),
+        )
+        question = Question.objects.create(
+            quiz=quiz,
+            question_text='Capital of France?',
+            question_type=Question.QuestionType.SHORT_ANSWER,
+            points=Decimal('5.00'),
+            position=1,
+        )
+
+        # Attempting to self-set score/status on attempt creation is ignored
+        attempt_res = self.client.post(
+            '/api/quiz-attempts/',
+            {
+                'quiz_id': str(quiz.quiz_id),
+                'enrollment_id': str(self.enrollment_id),
+                'score': '999.00',
+                'status': QuizAttempt.Status.GRADED,
+            },
+            format='json',
+        )
+        self.assertEqual(attempt_res.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(attempt_res.data['score'])
+        self.assertEqual(attempt_res.data['status'], QuizAttempt.Status.IN_PROGRESS)
+        attempt_id = attempt_res.data['attempt_id']
+
+        # Attempting to self-grade on QuizAnswer creation is ignored
+        answer_res = self.client.post(
+            '/api/quiz-answers/',
+            {
+                'attempt_id': attempt_id,
+                'question_id': str(question.question_id),
+                'answer_text': 'Paris',
+                'awarded_points': '5.00',
+                'grading_status': QuizAnswer.GradingStatus.MANUALLY_GRADED,
+            },
+            format='json',
+        )
+        self.assertEqual(answer_res.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(answer_res.data['awarded_points'])
+        self.assertEqual(answer_res.data['grading_status'], QuizAnswer.GradingStatus.PENDING)
+
+        # Backdate started_at past time_limit_minutes -> submit expires attempt
+        QuizAttempt.objects.filter(pk=attempt_id).update(
+            started_at=timezone.now() - timedelta(minutes=20)
+        )
+        expired_res = self.client.post(
+            f'/api/quiz-attempts/{attempt_id}/submit/',
+            {},
+            format='json',
+        )
+        self.assertEqual(expired_res.status_code, status.HTTP_400_BAD_REQUEST)
+        attempt = QuizAttempt.objects.get(pk=attempt_id)
+        self.assertEqual(attempt.status, QuizAttempt.Status.EXPIRED)

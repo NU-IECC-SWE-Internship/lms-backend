@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -79,6 +82,15 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
         if attempt.status != QuizAttempt.Status.IN_PROGRESS:
             return Response(
                 {'detail': f'Attempt is already {attempt.status}.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        time_limit = attempt.quiz.time_limit_minutes
+        if time_limit is not None and timezone.now() > attempt.started_at + timedelta(minutes=time_limit):
+            attempt.status = QuizAttempt.Status.EXPIRED
+            attempt.save(update_fields=['status'])
+            return Response(
+                {'detail': 'Quiz time limit has expired.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

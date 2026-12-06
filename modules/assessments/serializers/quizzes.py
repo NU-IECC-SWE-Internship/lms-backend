@@ -146,7 +146,7 @@ class QuizAttemptSerializer(serializers.ModelSerializer):
             'score',
             'status',
         ]
-        read_only_fields = ['attempt_id', 'started_at']
+        read_only_fields = ['attempt_id', 'started_at', 'submitted_at', 'score', 'status']
 
     def validate(self, attrs):
         if self.instance is None:
@@ -195,11 +195,21 @@ class QuizAnswerSerializer(serializers.ModelSerializer):
             'feedback',
             'selected_options',
         ]
-        read_only_fields = ['answer_id']
+        read_only_fields = [
+            'answer_id',
+            'awarded_points',
+            'grading_status',
+            'graded_by',
+            'feedback',
+        ]
 
     def validate(self, attrs):
         attempt = attrs.get('attempt', self.instance.attempt if self.instance else None)
         question = attrs.get('question', self.instance.question if self.instance else None)
+        if attempt and attempt.status != QuizAttempt.Status.IN_PROGRESS:
+            raise serializers.ValidationError(
+                {'attempt_id': f'Cannot modify answers for an attempt that is {attempt.status}.'}
+            )
         if attempt and question and question.quiz_id != attempt.quiz_id:
             raise serializers.ValidationError(
                 {'question_id': 'Question does not belong to the attempt quiz.'}

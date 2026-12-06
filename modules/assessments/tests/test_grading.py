@@ -69,6 +69,17 @@ class GradingModuleTests(APITestCase):
         self.assertEqual(submission.status, Submission.Status.GRADED)
         self.assertEqual(submission.score, Decimal('45.00'))
 
+        # Students cannot modify or delete a graded submission
+        student_patch = self.client.patch(
+            f'/api/submissions/{submission.submission_id}/',
+            {'answer_text': 'Trying to change after grading'},
+            format='json',
+        )
+        self.assertEqual(student_patch.status_code, status.HTTP_400_BAD_REQUEST)
+
+        student_delete = self.client.delete(f'/api/submissions/{submission.submission_id}/')
+        self.assertEqual(student_delete.status_code, status.HTTP_400_BAD_REQUEST)
+
         # Clearing score resets status back to submitted (or late if past due)
         clear_res = self.client.patch(
             f'/api/grading/submissions/{submission.submission_id}/',

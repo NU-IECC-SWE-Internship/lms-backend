@@ -1,4 +1,5 @@
 from rest_framework import viewsets
+from rest_framework.exceptions import ValidationError
 
 from ..models import Assignment, Submission
 from ..serializers import AssignmentSerializer, SubmissionSerializer
@@ -38,3 +39,8 @@ class SubmissionViewSet(viewsets.ModelViewSet):
         if status_param:
             queryset = queryset.filter(status=status_param)
         return queryset
+
+    def perform_destroy(self, instance):
+        if instance.status == Submission.Status.GRADED:
+            raise ValidationError('Graded submissions cannot be deleted.')
+        instance.delete()
