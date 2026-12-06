@@ -3,8 +3,6 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from ...common.utils import filter_by_uuid_param
-
 from ..models import (
     AcceptedAnswer,
     Question,
@@ -32,7 +30,11 @@ class QuizViewSet(viewsets.ModelViewSet):
     lookup_field = 'quiz_id'
 
     def get_queryset(self):
-        return filter_by_uuid_param(super().get_queryset(), self.request, 'lesson_id')
+        queryset = super().get_queryset()
+        lesson_id = self.request.query_params.get('lesson_id')
+        if lesson_id:
+            queryset = queryset.filter(lesson_id=lesson_id)
+        return queryset
 
     @action(detail=True, methods=['get'], url_path='questions')
     def list_questions(self, request, quiz_id=None):
@@ -65,7 +67,10 @@ class QuestionViewSet(viewsets.ModelViewSet):
     lookup_field = 'question_id'
 
     def get_queryset(self):
-        queryset = filter_by_uuid_param(super().get_queryset(), self.request, 'quiz_id')
+        queryset = super().get_queryset()
+        quiz_id = self.request.query_params.get('quiz_id')
+        if quiz_id:
+            queryset = queryset.filter(quiz_id=quiz_id)
         question_type = self.request.query_params.get('question_type')
         if question_type:
             queryset = queryset.filter(question_type=question_type)
@@ -80,7 +85,11 @@ class QuestionOptionViewSet(viewsets.ModelViewSet):
     lookup_field = 'option_id'
 
     def get_queryset(self):
-        return filter_by_uuid_param(super().get_queryset(), self.request, 'question_id')
+        queryset = super().get_queryset()
+        question_id = self.request.query_params.get('question_id')
+        if question_id:
+            queryset = queryset.filter(question_id=question_id)
+        return queryset
 
 
 class AcceptedAnswerViewSet(viewsets.ModelViewSet):
@@ -91,7 +100,11 @@ class AcceptedAnswerViewSet(viewsets.ModelViewSet):
     lookup_field = 'accepted_answer_id'
 
     def get_queryset(self):
-        return filter_by_uuid_param(super().get_queryset(), self.request, 'question_id')
+        queryset = super().get_queryset()
+        question_id = self.request.query_params.get('question_id')
+        if question_id:
+            queryset = queryset.filter(question_id=question_id)
+        return queryset
 
 
 class QuizAttemptViewSet(viewsets.ModelViewSet):
@@ -103,8 +116,12 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        queryset = filter_by_uuid_param(queryset, self.request, 'quiz_id')
-        queryset = filter_by_uuid_param(queryset, self.request, 'enrollment_id')
+        quiz_id = self.request.query_params.get('quiz_id')
+        if quiz_id:
+            queryset = queryset.filter(quiz_id=quiz_id)
+        enrollment_id = self.request.query_params.get('enrollment_id')
+        if enrollment_id:
+            queryset = queryset.filter(enrollment_id=enrollment_id)
         attempt_status = self.request.query_params.get('status')
         if attempt_status:
             queryset = queryset.filter(status=attempt_status)
@@ -162,8 +179,12 @@ class QuizAnswerViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        queryset = filter_by_uuid_param(queryset, self.request, 'attempt_id')
-        queryset = filter_by_uuid_param(queryset, self.request, 'question_id')
+        attempt_id = self.request.query_params.get('attempt_id')
+        if attempt_id:
+            queryset = queryset.filter(attempt_id=attempt_id)
+        question_id = self.request.query_params.get('question_id')
+        if question_id:
+            queryset = queryset.filter(question_id=question_id)
         grading_status = self.request.query_params.get('grading_status')
         if grading_status:
             queryset = queryset.filter(grading_status=grading_status)

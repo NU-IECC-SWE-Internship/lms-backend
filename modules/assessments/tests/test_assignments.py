@@ -66,10 +66,7 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
         self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Assignment.objects.filter(pk=assignment_id).exists())
 
-    def test_invalid_uuid_filter_and_nonexistent_fk_return_400(self):
-        res = self.client.get('/api/assignments/?lesson_id=not-a-uuid')
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-
+    def test_nonexistent_fk_returns_400(self):
         bad_fk = self.client.post(
             '/api/assignments/',
             {

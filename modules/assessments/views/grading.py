@@ -1,8 +1,6 @@
 from django.db import transaction
 from rest_framework import mixins, viewsets
 
-from ...common.utils import filter_by_uuid_param
-
 from ..models import Grade, QuizAnswer, Submission
 from ..serializers import GradeSerializer, QuizAnswerGradeSerializer
 
@@ -16,20 +14,18 @@ class GradeViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        queryset = filter_by_uuid_param(queryset, self.request, 'submission_id')
-        queryset = filter_by_uuid_param(queryset, self.request, 'graded_by')
-        queryset = filter_by_uuid_param(
-            queryset,
-            self.request,
-            'assignment_id',
-            lookup='submission__assignment_id',
-        )
-        queryset = filter_by_uuid_param(
-            queryset,
-            self.request,
-            'enrollment_id',
-            lookup='submission__enrollment_id',
-        )
+        submission_id = self.request.query_params.get('submission_id')
+        if submission_id:
+            queryset = queryset.filter(submission_id=submission_id)
+        graded_by = self.request.query_params.get('graded_by')
+        if graded_by:
+            queryset = queryset.filter(graded_by=graded_by)
+        assignment_id = self.request.query_params.get('assignment_id')
+        if assignment_id:
+            queryset = queryset.filter(submission__assignment_id=assignment_id)
+        enrollment_id = self.request.query_params.get('enrollment_id')
+        if enrollment_id:
+            queryset = queryset.filter(submission__enrollment_id=enrollment_id)
         return queryset
 
     @transaction.atomic
@@ -60,9 +56,15 @@ class QuizAnswerGradingViewSet(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        queryset = filter_by_uuid_param(queryset, self.request, 'attempt_id')
-        queryset = filter_by_uuid_param(queryset, self.request, 'quiz_id', lookup='attempt__quiz_id')
-        queryset = filter_by_uuid_param(queryset, self.request, 'graded_by')
+        attempt_id = self.request.query_params.get('attempt_id')
+        if attempt_id:
+            queryset = queryset.filter(attempt_id=attempt_id)
+        quiz_id = self.request.query_params.get('quiz_id')
+        if quiz_id:
+            queryset = queryset.filter(attempt__quiz_id=quiz_id)
+        graded_by = self.request.query_params.get('graded_by')
+        if graded_by:
+            queryset = queryset.filter(graded_by=graded_by)
         grading_status = self.request.query_params.get('grading_status')
         if grading_status:
             queryset = queryset.filter(grading_status=grading_status)
