@@ -28,4 +28,5 @@ urlpatterns = [
     path("", CourseListView.as_view(), name="course-list"),
     path("<uuid:course_id>/", CourseDetailView.as_view(), name="course-detail"),
     path("api/learning/", include("modules.learning.urls")),
+    path("api/community/", include("modules.community.urls")),
 ]
