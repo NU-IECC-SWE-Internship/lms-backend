@@ -32,7 +32,7 @@ class Quiz(models.Model):
         verbose_name_plural = 'quizzes'
 
     def __str__(self) -> str:
-        return self.title
+        return str(self.title)
 
 
 class Question(models.Model):
@@ -77,7 +77,7 @@ class Question(models.Model):
         ordering = ['position', 'question_id']
 
     def __str__(self) -> str:
-        return f'[{self.question_type}] {self.question_text[:50]}'
+        return f'[{self.question_type}] {str(self.question_text)[:50]}'
 
 
 class QuestionOption(models.Model):
@@ -99,7 +99,7 @@ class QuestionOption(models.Model):
         ordering = ['position', 'option_id']
 
     def __str__(self) -> str:
-        return self.option_text[:50]
+        return str(self.option_text)[:50]
 
 
 class AcceptedAnswer(models.Model):

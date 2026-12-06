@@ -40,7 +40,7 @@ class Assignment(models.Model):
         ordering = ['due_at', 'title']
 
     def __str__(self) -> str:
-        return self.title
+        return str(self.title)
 
 
 class Submission(models.Model):
