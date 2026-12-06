@@ -17,7 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from modules.courses.views import CourseDetailView, CourseListView
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/courses/', include('modules.courses.urls')),
+    path('api/learning/', include('modules.learning.urls')),
     path('api/', include('api_gateway.urls')),
+    path('', CourseListView.as_view(), name='course-list'),
+    path('<uuid:course_id>/', CourseDetailView.as_view(), name='course-detail'),
 ]
