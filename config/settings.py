@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "modules.learning.apps.LearningConfig",
     "modules.community.apps.CommunityConfig",
     "modules.audit_log.apps.AuditLogConfig",
+    "modules.notifications.apps.NotificationsConfig",
 ]
 
 MIDDLEWARE = [
