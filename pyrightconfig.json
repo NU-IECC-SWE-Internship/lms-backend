@@ -1,0 +1,10 @@
+{
+  "include": [
+    "api_gateway",
+    "config",
+    "modules"
+  ],
+  "extraPaths": [
+    "."
+  ]
+}
