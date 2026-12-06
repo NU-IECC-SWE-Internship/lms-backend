@@ -58,8 +58,19 @@ class SubmissionSerializer(serializers.ModelSerializer):
             'answer_text',
             'submitted_at',
             'status',
+            'score',
+            'feedback',
+            'graded_by',
+            'graded_at',
         ]
-        read_only_fields = ['submission_id', 'submitted_at']
+        read_only_fields = [
+            'submission_id',
+            'submitted_at',
+            'score',
+            'feedback',
+            'graded_by',
+            'graded_at',
+        ]
 
     def validate(self, attrs):
         instance = self.instance

@@ -1,45 +1,36 @@
-from django.db import transaction
 from rest_framework import mixins, viewsets
 
-from ..models import Grade, QuizAnswer, Submission
-from ..serializers import GradeSerializer, QuizAnswerGradeSerializer
+from ..models import QuizAnswer, Submission
+from ..serializers import QuizAnswerGradeSerializer, SubmissionGradeSerializer
 
 
-class GradeViewSet(viewsets.ModelViewSet):
-    """CRUD endpoints for assignment submission grades."""
+class SubmissionGradingViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Endpoints for reviewing and grading assignment submissions."""
 
-    queryset = Grade.objects.select_related('submission', 'submission__assignment').all()
-    serializer_class = GradeSerializer
-    lookup_field = 'grade_id'
+    queryset = Submission.objects.select_related('assignment', 'enrollment').all()
+    serializer_class = SubmissionGradeSerializer
+    lookup_field = 'submission_id'
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        submission_id = self.request.query_params.get('submission_id')
-        if submission_id:
-            queryset = queryset.filter(submission_id=submission_id)
+        assignment_id = self.request.query_params.get('assignment_id')
+        if assignment_id:
+            queryset = queryset.filter(assignment_id=assignment_id)
+        enrollment_id = self.request.query_params.get('enrollment_id')
+        if enrollment_id:
+            queryset = queryset.filter(enrollment_id=enrollment_id)
         graded_by = self.request.query_params.get('graded_by')
         if graded_by:
             queryset = queryset.filter(graded_by=graded_by)
-        assignment_id = self.request.query_params.get('assignment_id')
-        if assignment_id:
-            queryset = queryset.filter(submission__assignment_id=assignment_id)
-        enrollment_id = self.request.query_params.get('enrollment_id')
-        if enrollment_id:
-            queryset = queryset.filter(submission__enrollment_id=enrollment_id)
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            queryset = queryset.filter(status=status_param)
         return queryset
-
-    @transaction.atomic
-    def perform_destroy(self, instance):
-        submission = instance.submission
-        due_at = submission.assignment.due_at
-        is_late = (
-            due_at is not None
-            and submission.submitted_at is not None
-            and submission.submitted_at > due_at
-        )
-        instance.delete()
-        submission.status = Submission.Status.LATE if is_late else Submission.Status.SUBMITTED
-        submission.save(update_fields=['status'])
 
 
 class QuizAnswerGradingViewSet(

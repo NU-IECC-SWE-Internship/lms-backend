@@ -4,16 +4,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from ..models import (
-    AcceptedAnswer,
     Question,
-    QuestionOption,
     Quiz,
     QuizAnswer,
     QuizAttempt,
 )
 from ..serializers import (
-    AcceptedAnswerSerializer,
-    QuestionOptionSerializer,
     QuestionSerializer,
     QuizAnswerSerializer,
     QuizAttemptSerializer,
@@ -36,28 +32,6 @@ class QuizViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(lesson_id=lesson_id)
         return queryset
 
-    @action(detail=True, methods=['get'], url_path='questions')
-    def list_questions(self, request, quiz_id=None):
-        """List all questions (with options and accepted answers) for this quiz."""
-        quiz = self.get_object()
-        questions = quiz.questions.prefetch_related('options', 'accepted_answers').all()
-        serializer = QuestionSerializer(questions, many=True)
-        return Response(serializer.data)
-
-    @action(detail=True, methods=['post'], url_path='start-attempt')
-    def start_attempt(self, request, quiz_id=None):
-        """Create a new in-progress QuizAttempt for an enrollment_id."""
-        quiz = self.get_object()
-        serializer = QuizAttemptSerializer(
-            data={
-                'quiz_id': str(quiz.quiz_id),
-                'enrollment_id': request.data.get('enrollment_id'),
-            }
-        )
-        serializer.is_valid(raise_exception=True)
-        attempt = serializer.save()
-        return Response(QuizAttemptSerializer(attempt).data, status=status.HTTP_201_CREATED)
-
 
 class QuestionViewSet(viewsets.ModelViewSet):
     """CRUD endpoints for quiz questions."""
@@ -74,36 +48,6 @@ class QuestionViewSet(viewsets.ModelViewSet):
         question_type = self.request.query_params.get('question_type')
         if question_type:
             queryset = queryset.filter(question_type=question_type)
-        return queryset
-
-
-class QuestionOptionViewSet(viewsets.ModelViewSet):
-    """CRUD endpoints for question options."""
-
-    queryset = QuestionOption.objects.all()
-    serializer_class = QuestionOptionSerializer
-    lookup_field = 'option_id'
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        question_id = self.request.query_params.get('question_id')
-        if question_id:
-            queryset = queryset.filter(question_id=question_id)
-        return queryset
-
-
-class AcceptedAnswerViewSet(viewsets.ModelViewSet):
-    """CRUD endpoints for accepted short/numeric answers."""
-
-    queryset = AcceptedAnswer.objects.all()
-    serializer_class = AcceptedAnswerSerializer
-    lookup_field = 'accepted_answer_id'
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        question_id = self.request.query_params.get('question_id')
-        if question_id:
-            queryset = queryset.filter(question_id=question_id)
         return queryset
 
 
@@ -161,13 +105,6 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
 
         submit_quiz_attempt(attempt)
         return Response(QuizAttemptSerializer(attempt).data, status=status.HTTP_200_OK)
-
-    @action(detail=True, methods=['get'], url_path='answers')
-    def list_answers(self, request, attempt_id=None):
-        """List all answers (with selected options) for this quiz attempt."""
-        attempt = self.get_object()
-        answers = attempt.answers.prefetch_related('selected_options').all()
-        return Response(QuizAnswerSerializer(answers, many=True).data)
 
 
 class QuizAnswerViewSet(viewsets.ModelViewSet):

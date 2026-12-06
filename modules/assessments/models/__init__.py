@@ -1,5 +1,4 @@
 from .assignments import Assignment, Submission
-from .grading import Grade
 from .quizzes import (
     AcceptedAnswer,
     Question,
@@ -12,7 +11,6 @@ from .quizzes import (
 __all__ = [
     'Assignment',
     'Submission',
-    'Grade',
     'Quiz',
     'Question',
     'QuestionOption',

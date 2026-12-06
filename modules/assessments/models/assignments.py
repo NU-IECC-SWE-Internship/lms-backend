@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -74,6 +75,23 @@ class Submission(models.Model):
         choices=Status.choices,
         default=Status.SUBMITTED,
     )
+    score = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
+    )
+    feedback = models.TextField(blank=True, default='')
+    graded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='submission_grades',
+        db_column='graded_by',
+    )
+    graded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'submission'

@@ -56,37 +56,38 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
         self.assertEqual(len(q_res.data['options']), 2)
         question_id = q_res.data['question_id']
 
-        opt_res = self.client.post(
-            '/api/question-options/',
+        patch_q_res = self.client.patch(
+            f'/api/questions/{question_id}/',
             {
-                'question_id': question_id,
-                'option_text': 'lambda',
-                'is_correct': False,
-                'position': 3,
+                'options': [
+                    {'option_text': 'def', 'is_correct': True, 'position': 1},
+                    {'option_text': 'func', 'is_correct': False, 'position': 2},
+                    {'option_text': 'lambda', 'is_correct': False, 'position': 3},
+                ]
             },
             format='json',
         )
-        self.assertEqual(opt_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(patch_q_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(patch_q_res.data['options']), 3)
 
-        short_q = Question.objects.create(
-            quiz_id=quiz_id,
-            question_text='What is the package manager for Python?',
-            question_type=Question.QuestionType.SHORT_ANSWER,
-            points=Decimal('1.00'),
-            position=2,
-        )
-        accepted_res = self.client.post(
-            '/api/accepted-answers/',
+        short_res = self.client.post(
+            '/api/questions/',
             {
-                'question_id': str(short_q.question_id),
-                'answer_value': 'pip',
-                'match_mode': AcceptedAnswer.MatchMode.EXACT,
+                'quiz_id': quiz_id,
+                'question_text': 'What is the package manager for Python?',
+                'question_type': Question.QuestionType.SHORT_ANSWER,
+                'points': '1.00',
+                'position': 2,
+                'accepted_answers': [
+                    {'answer_value': 'pip', 'match_mode': AcceptedAnswer.MatchMode.EXACT},
+                ],
             },
             format='json',
         )
-        self.assertEqual(accepted_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(short_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(short_res.data['accepted_answers']), 1)
 
-        list_q_res = self.client.get(f'/api/quizzes/{quiz_id}/questions/')
+        list_q_res = self.client.get(f'/api/questions/?quiz_id={quiz_id}')
         self.assertEqual(list_q_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(list_q_res.data), 2)
 
@@ -153,8 +154,11 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
         )
 
         start_res = self.client.post(
-            f'/api/quizzes/{quiz.quiz_id}/start-attempt/',
-            {'enrollment_id': str(self.enrollment_id)},
+            '/api/quiz-attempts/',
+            {
+                'quiz_id': str(quiz.quiz_id),
+                'enrollment_id': str(self.enrollment_id),
+            },
             format='json',
         )
         self.assertEqual(start_res.status_code, status.HTTP_201_CREATED)

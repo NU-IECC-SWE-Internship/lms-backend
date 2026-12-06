@@ -1,8 +1,6 @@
 from .assignments import AssignmentViewSet, SubmissionViewSet
-from .grading import GradeViewSet, QuizAnswerGradingViewSet
+from .grading import QuizAnswerGradingViewSet, SubmissionGradingViewSet
 from .quizzes import (
-    AcceptedAnswerViewSet,
-    QuestionOptionViewSet,
     QuestionViewSet,
     QuizAnswerViewSet,
     QuizAttemptViewSet,
@@ -12,12 +10,10 @@ from .quizzes import (
 __all__ = [
     'AssignmentViewSet',
     'SubmissionViewSet',
-    'GradeViewSet',
+    'SubmissionGradingViewSet',
     'QuizAnswerGradingViewSet',
     'QuizViewSet',
     'QuestionViewSet',
-    'QuestionOptionViewSet',
-    'AcceptedAnswerViewSet',
     'QuizAttemptViewSet',
     'QuizAnswerViewSet',
 ]

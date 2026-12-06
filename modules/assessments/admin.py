@@ -3,7 +3,6 @@ from django.contrib import admin
 from .models import (
     AcceptedAnswer,
     Assignment,
-    Grade,
     Question,
     QuestionOption,
     Quiz,
@@ -30,14 +29,17 @@ class AssignmentAdmin(admin.ModelAdmin):
 
 @admin.register(Submission)
 class SubmissionAdmin(admin.ModelAdmin):
-    list_display = ('submission_id', 'assignment', 'enrollment', 'status', 'submitted_at')
-    list_filter = ('status', 'submitted_at')
-
-
-@admin.register(Grade)
-class GradeAdmin(admin.ModelAdmin):
-    list_display = ('grade_id', 'submission', 'score', 'graded_by', 'graded_at')
-    list_filter = ('graded_at',)
+    list_display = (
+        'submission_id',
+        'assignment',
+        'enrollment',
+        'status',
+        'score',
+        'graded_by',
+        'submitted_at',
+        'graded_at',
+    )
+    list_filter = ('status', 'submitted_at', 'graded_at')
 
 
 @admin.register(Quiz)

@@ -1,71 +1,88 @@
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 
-from ..models import Grade, QuizAnswer, Submission
+from ..models import QuizAnswer, Submission
 from ..services import recalculate_attempt_score
 
 
-class GradeSerializer(serializers.ModelSerializer):
-    """Serializer for assignment Grade CRUD operations."""
+class SubmissionGradeSerializer(serializers.ModelSerializer):
+    """Serializer for grading or reviewing an assignment Submission."""
 
-    submission_id = serializers.PrimaryKeyRelatedField(
-        source='submission',
-        queryset=Submission.objects.select_related('assignment').all(),
+    assignment_id = serializers.UUIDField(source='assignment.assignment_id', read_only=True)
+    enrollment_id = serializers.UUIDField(source='enrollment.enrollment_id', read_only=True)
+    max_score = serializers.DecimalField(
+        source='assignment.max_score',
+        max_digits=8,
+        decimal_places=2,
+        read_only=True,
     )
 
     class Meta:
-        model = Grade
+        model = Submission
         fields = [
-            'grade_id',
             'submission_id',
-            'graded_by',
+            'assignment_id',
+            'enrollment_id',
+            'max_score',
+            'file_url',
+            'answer_text',
+            'submitted_at',
+            'status',
             'score',
+            'graded_by',
             'feedback',
             'graded_at',
         ]
-        read_only_fields = ['grade_id', 'graded_at']
+        read_only_fields = [
+            'submission_id',
+            'assignment_id',
+            'enrollment_id',
+            'max_score',
+            'file_url',
+            'answer_text',
+            'submitted_at',
+            'graded_at',
+        ]
 
     def validate(self, attrs):
-        submission = attrs.get(
-            'submission',
-            self.instance.submission if self.instance else None,
-        )
-        score = attrs.get('score', self.instance.score if self.instance else None)
-        if submission is not None and score is not None:
+        score = attrs.get('score')
+        if score is not None:
             if score < Decimal('0.00'):
                 raise serializers.ValidationError({'score': 'Score cannot be negative.'})
-            if score > submission.assignment.max_score:
+            if score > self.instance.assignment.max_score:
                 raise serializers.ValidationError(
                     {
                         'score': (
                             f'Score ({score}) cannot exceed assignment max_score '
-                            f'({submission.assignment.max_score}).'
+                            f'({self.instance.assignment.max_score}).'
                         )
                     }
-                )
-        if self.instance is None and submission is not None:
-            if Grade.objects.filter(submission=submission).exists():
-                raise serializers.ValidationError(
-                    {'submission_id': 'A grade already exists for this submission.'}
                 )
         return attrs
 
     @transaction.atomic
-    def create(self, validated_data):
-        grade = super().create(validated_data)
-        grade.submission.status = Submission.Status.GRADED
-        grade.submission.save(update_fields=['status'])
-        return grade
-
-    @transaction.atomic
     def update(self, instance, validated_data):
-        grade = super().update(instance, validated_data)
-        if grade.submission.status != Submission.Status.GRADED:
-            grade.submission.status = Submission.Status.GRADED
-            grade.submission.save(update_fields=['status'])
-        return grade
+        if 'score' in validated_data:
+            if validated_data['score'] is not None:
+                validated_data['graded_at'] = timezone.now()
+                if 'status' not in validated_data:
+                    validated_data['status'] = Submission.Status.GRADED
+            else:
+                validated_data['graded_at'] = None
+                if 'status' not in validated_data:
+                    due_at = instance.assignment.due_at
+                    is_late = (
+                        due_at is not None
+                        and instance.submitted_at is not None
+                        and instance.submitted_at > due_at
+                    )
+                    validated_data['status'] = (
+                        Submission.Status.LATE if is_late else Submission.Status.SUBMITTED
+                    )
+        return super().update(instance, validated_data)
 
 
 class QuizAnswerGradeSerializer(serializers.ModelSerializer):
@@ -123,7 +140,11 @@ class QuizAnswerGradeSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        if 'grading_status' not in validated_data and 'awarded_points' in validated_data:
+        if (
+            'grading_status' not in validated_data
+            and 'awarded_points' in validated_data
+            and validated_data['awarded_points'] is not None
+        ):
             validated_data['grading_status'] = QuizAnswer.GradingStatus.MANUALLY_GRADED
         answer = super().update(instance, validated_data)
         recalculate_attempt_score(answer.attempt)

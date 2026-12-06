@@ -123,45 +123,6 @@ class QuestionSerializer(serializers.ModelSerializer):
         return question
 
 
-class QuestionOptionSerializer(serializers.ModelSerializer):
-    """Serializer for standalone QuestionOption CRUD operations."""
-
-    question_id = serializers.PrimaryKeyRelatedField(
-        source='question',
-        queryset=Question.objects.all(),
-    )
-
-    class Meta:
-        model = QuestionOption
-        fields = [
-            'option_id',
-            'question_id',
-            'option_text',
-            'is_correct',
-            'position',
-        ]
-        read_only_fields = ['option_id']
-
-
-class AcceptedAnswerSerializer(serializers.ModelSerializer):
-    """Serializer for standalone AcceptedAnswer CRUD operations."""
-
-    question_id = serializers.PrimaryKeyRelatedField(
-        source='question',
-        queryset=Question.objects.all(),
-    )
-
-    class Meta:
-        model = AcceptedAnswer
-        fields = [
-            'accepted_answer_id',
-            'question_id',
-            'answer_value',
-            'match_mode',
-        ]
-        read_only_fields = ['accepted_answer_id']
-
-
 class QuizAttemptSerializer(serializers.ModelSerializer):
     """Serializer for QuizAttempt CRUD operations."""
 

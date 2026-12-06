@@ -1,10 +1,8 @@
 from .assignments import AssignmentSerializer, SubmissionSerializer
-from .grading import GradeSerializer, QuizAnswerGradeSerializer
+from .grading import QuizAnswerGradeSerializer, SubmissionGradeSerializer
 from .quizzes import (
     AcceptedAnswerInlineSerializer,
-    AcceptedAnswerSerializer,
     QuestionOptionInlineSerializer,
-    QuestionOptionSerializer,
     QuestionSerializer,
     QuizAnswerSerializer,
     QuizAttemptSerializer,
@@ -14,14 +12,12 @@ from .quizzes import (
 __all__ = [
     'AssignmentSerializer',
     'SubmissionSerializer',
-    'GradeSerializer',
+    'SubmissionGradeSerializer',
     'QuizAnswerGradeSerializer',
     'QuizSerializer',
     'QuestionOptionInlineSerializer',
     'AcceptedAnswerInlineSerializer',
     'QuestionSerializer',
-    'QuestionOptionSerializer',
-    'AcceptedAnswerSerializer',
     'QuizAttemptSerializer',
     'QuizAnswerSerializer',
 ]

@@ -1,6 +1,4 @@
 from rest_framework import viewsets
-from rest_framework.decorators import action
-from rest_framework.response import Response
 
 from ..models import Assignment, Submission
 from ..serializers import AssignmentSerializer, SubmissionSerializer
@@ -19,20 +17,6 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         if lesson_id:
             queryset = queryset.filter(lesson_id=lesson_id)
         return queryset
-
-    @action(detail=True, methods=['get'], url_path='submissions')
-    def submissions(self, request, assignment_id=None):
-        """List all submissions for a specific assignment."""
-        assignment = self.get_object()
-        queryset = assignment.submissions.all()
-        enrollment_id = request.query_params.get('enrollment_id')
-        if enrollment_id:
-            queryset = queryset.filter(enrollment_id=enrollment_id)
-        status_param = request.query_params.get('status')
-        if status_param:
-            queryset = queryset.filter(status=status_param)
-        serializer = SubmissionSerializer(queryset, many=True)
-        return Response(serializer.data)
 
 
 class SubmissionViewSet(viewsets.ModelViewSet):

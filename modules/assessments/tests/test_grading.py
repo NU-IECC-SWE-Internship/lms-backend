@@ -1,9 +1,11 @@
+from datetime import timedelta
 from decimal import Decimal
 
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from ..models import Assignment, Grade, Question, Quiz, QuizAnswer, QuizAttempt, Submission
+from ..models import Assignment, Question, Quiz, QuizAnswer, QuizAttempt, Submission
 from .helpers import create_assessment_context
 
 
@@ -14,23 +16,24 @@ class GradingModuleTests(APITestCase):
         self.enrollment = ctx['enrollment']
         self.instructor_id = ctx['instructor_user'].user_id
 
-    def test_assignment_grade_crud_and_submission_status_sync(self):
+    def test_submission_grading_and_status_sync(self):
         assignment = Assignment.objects.create(
             lesson=self.lesson,
             title='Lab 1',
             max_score=Decimal('50.00'),
+            due_at=timezone.now() + timedelta(days=1),
         )
         submission = Submission.objects.create(
             assignment=assignment,
             enrollment=self.enrollment,
             answer_text='Completed lab.',
+            submitted_at=timezone.now(),
         )
 
         # Exceeding max_score should fail
-        over_res = self.client.post(
-            '/api/grades/',
+        over_res = self.client.patch(
+            f'/api/grading/submissions/{submission.submission_id}/',
             {
-                'submission_id': str(submission.submission_id),
                 'graded_by': str(self.instructor_id),
                 'score': '60.00',
             },
@@ -38,45 +41,46 @@ class GradingModuleTests(APITestCase):
         )
         self.assertEqual(over_res.status_code, status.HTTP_400_BAD_REQUEST)
 
-        create_res = self.client.post(
-            '/api/grades/',
+        # POST /api/grading/submissions/ should not be allowed
+        post_res = self.client.post(
+            '/api/grading/submissions/',
             {
                 'submission_id': str(submission.submission_id),
+                'score': '40.00',
+            },
+            format='json',
+        )
+        self.assertEqual(post_res.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+        grade_res = self.client.patch(
+            f'/api/grading/submissions/{submission.submission_id}/',
+            {
                 'graded_by': str(self.instructor_id),
                 'score': '45.00',
                 'feedback': 'Well done!',
             },
             format='json',
         )
-        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
-        grade_id = create_res.data['grade_id']
+        self.assertEqual(grade_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(grade_res.data['status'], Submission.Status.GRADED)
+        self.assertIsNotNone(grade_res.data['graded_at'])
 
         submission.refresh_from_db()
         self.assertEqual(submission.status, Submission.Status.GRADED)
+        self.assertEqual(submission.score, Decimal('45.00'))
 
-        # Duplicate grade for same submission should fail
-        dup_res = self.client.post(
-            '/api/grades/',
+        # Clearing score resets status back to submitted (or late if past due)
+        clear_res = self.client.patch(
+            f'/api/grading/submissions/{submission.submission_id}/',
             {
-                'submission_id': str(submission.submission_id),
-                'graded_by': str(self.instructor_id),
-                'score': '40.00',
+                'score': None,
+                'graded_by': None,
+                'feedback': '',
             },
             format='json',
         )
-        self.assertEqual(dup_res.status_code, status.HTTP_400_BAD_REQUEST)
-
-        patch_res = self.client.patch(
-            f'/api/grades/{grade_id}/',
-            {'score': '48.50'},
-            format='json',
-        )
-        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
-        self.assertEqual(Decimal(patch_res.data['score']), Decimal('48.50'))
-
-        del_res = self.client.delete(f'/api/grades/{grade_id}/')
-        self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(Grade.objects.filter(pk=grade_id).exists())
+        self.assertEqual(clear_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(clear_res.data['graded_at'])
         submission.refresh_from_db()
         self.assertEqual(submission.status, Submission.Status.SUBMITTED)
 

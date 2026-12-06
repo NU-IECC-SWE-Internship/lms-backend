@@ -111,7 +111,7 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
         submission_id = late_res.data['submission_id']
 
         by_assignment = self.client.get(
-            f'/api/assignments/{past_assignment.assignment_id}/submissions/'
+            f'/api/submissions/?assignment_id={past_assignment.assignment_id}'
         )
         self.assertEqual(by_assignment.status_code, status.HTTP_200_OK)
         self.assertEqual(len(by_assignment.data), 1)
