@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -17,7 +18,12 @@ class Grade(models.Model):
         related_name='grade',
         db_column='submission_id',
     )
-    graded_by = models.UUIDField(db_index=True)
+    graded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='assignment_grades',
+        db_column='graded_by',
+    )
     score = models.DecimalField(
         max_digits=8,
         decimal_places=2,

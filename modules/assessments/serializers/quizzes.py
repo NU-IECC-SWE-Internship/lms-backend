@@ -1,6 +1,9 @@
 from django.db import transaction
 from rest_framework import serializers
 
+from modules.courses.models import Lesson
+from modules.learning.models import Enrollment
+
 from ..models import (
     AcceptedAnswer,
     Question,
@@ -13,6 +16,11 @@ from ..models import (
 
 class QuizSerializer(serializers.ModelSerializer):
     """Serializer for Quiz CRUD operations."""
+
+    lesson_id = serializers.PrimaryKeyRelatedField(
+        source='lesson',
+        queryset=Lesson.objects.all(),
+    )
 
     class Meta:
         model = Quiz
@@ -161,6 +169,10 @@ class QuizAttemptSerializer(serializers.ModelSerializer):
         source='quiz',
         queryset=Quiz.objects.all(),
     )
+    enrollment_id = serializers.PrimaryKeyRelatedField(
+        source='enrollment',
+        queryset=Enrollment.objects.all(),
+    )
 
     class Meta:
         model = QuizAttempt
@@ -178,11 +190,11 @@ class QuizAttemptSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if self.instance is None:
             quiz = attrs['quiz']
-            enrollment_id = attrs['enrollment_id']
+            enrollment = attrs['enrollment']
             if quiz.max_attempts is not None:
                 existing_count = QuizAttempt.objects.filter(
                     quiz=quiz,
-                    enrollment_id=enrollment_id,
+                    enrollment=enrollment,
                 ).count()
                 if existing_count >= quiz.max_attempts:
                     raise serializers.ValidationError(

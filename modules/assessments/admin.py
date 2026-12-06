@@ -18,7 +18,7 @@ class AssignmentAdmin(admin.ModelAdmin):
     list_display = (
         'assignment_id',
         'title',
-        'lesson_id',
+        'lesson',
         'max_score',
         'due_at',
         'allow_late_submission',
@@ -30,7 +30,7 @@ class AssignmentAdmin(admin.ModelAdmin):
 
 @admin.register(Submission)
 class SubmissionAdmin(admin.ModelAdmin):
-    list_display = ('submission_id', 'assignment', 'enrollment_id', 'status', 'submitted_at')
+    list_display = ('submission_id', 'assignment', 'enrollment', 'status', 'submitted_at')
     list_filter = ('status', 'submitted_at')
 
 
@@ -42,7 +42,7 @@ class GradeAdmin(admin.ModelAdmin):
 
 @admin.register(Quiz)
 class QuizAdmin(admin.ModelAdmin):
-    list_display = ('quiz_id', 'title', 'lesson_id', 'time_limit_minutes', 'max_attempts', 'passing_score')
+    list_display = ('quiz_id', 'title', 'lesson', 'time_limit_minutes', 'max_attempts', 'passing_score')
     search_fields = ('title',)
 
 
@@ -66,7 +66,7 @@ class AcceptedAnswerAdmin(admin.ModelAdmin):
 
 @admin.register(QuizAttempt)
 class QuizAttemptAdmin(admin.ModelAdmin):
-    list_display = ('attempt_id', 'quiz', 'enrollment_id', 'status', 'score', 'started_at', 'submitted_at')
+    list_display = ('attempt_id', 'quiz', 'enrollment', 'status', 'score', 'started_at', 'submitted_at')
     list_filter = ('status',)
 
 

@@ -1,4 +1,3 @@
-import uuid
 from decimal import Decimal
 
 from rest_framework import status
@@ -12,12 +11,16 @@ from ..models import (
     QuizAnswer,
     QuizAttempt,
 )
+from .helpers import create_assessment_context
 
 
 class QuizModuleCRUDAndGradingTests(APITestCase):
     def setUp(self):
-        self.lesson_id = uuid.uuid4()
-        self.enrollment_id = uuid.uuid4()
+        ctx = create_assessment_context('quiz')
+        self.lesson = ctx['lesson']
+        self.enrollment = ctx['enrollment']
+        self.lesson_id = self.lesson.lesson_id
+        self.enrollment_id = self.enrollment.enrollment_id
 
     def test_quiz_question_option_and_accepted_answer_cruds(self):
         quiz_res = self.client.post(
@@ -89,7 +92,7 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
 
     def test_attempt_max_attempts_and_submit_auto_grading(self):
         quiz = Quiz.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Mixed Auto & Manual Quiz',
             max_attempts=1,
             passing_score=Decimal('5.00'),
@@ -205,7 +208,7 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
         self.assertEqual(health.data, {'status': 'ok'})
 
         quiz = Quiz.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Advanced Quiz',
             passing_score=Decimal('3.00'),
         )
@@ -234,7 +237,7 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
             match_mode=AcceptedAnswer.MatchMode.CONTAINS,
         )
 
-        attempt = QuizAttempt.objects.create(quiz=quiz, enrollment_id=self.enrollment_id)
+        attempt = QuizAttempt.objects.create(quiz=quiz, enrollment=self.enrollment)
         submit_res = self.client.post(
             f'/api/quiz-attempts/{attempt.attempt_id}/submit/',
             {
@@ -269,7 +272,7 @@ class QuizModuleCRUDAndGradingTests(APITestCase):
         other_opt = QuestionOption.objects.create(
             question=other_q, option_text='True', is_correct=True, position=1
         )
-        other_attempt = QuizAttempt.objects.create(quiz=quiz, enrollment_id=uuid.uuid4())
+        other_attempt = QuizAttempt.objects.create(quiz=quiz, enrollment=self.enrollment)
         bad_answer = self.client.post(
             '/api/quiz-answers/',
             {

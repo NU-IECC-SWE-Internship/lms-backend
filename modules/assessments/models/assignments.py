@@ -9,7 +9,12 @@ class Assignment(models.Model):
     """Represents a lesson assignment that students can submit work for."""
 
     assignment_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    lesson_id = models.UUIDField(db_index=True)
+    lesson = models.ForeignKey(
+        'courses.Lesson',
+        on_delete=models.CASCADE,
+        related_name='assignments',
+        db_column='lesson_id',
+    )
     title = models.CharField(max_length=255)
     instructions = models.TextField(blank=True, default='')
     files_url = models.JSONField(default=list, blank=True)
@@ -55,7 +60,12 @@ class Submission(models.Model):
         related_name='submissions',
         db_column='assignment_id',
     )
-    enrollment_id = models.UUIDField(db_index=True)
+    enrollment = models.ForeignKey(
+        'learning.Enrollment',
+        on_delete=models.CASCADE,
+        related_name='submissions',
+        db_column='enrollment_id',
+    )
     file_url = models.CharField(max_length=500, blank=True, default='')
     answer_text = models.TextField(blank=True, default='')
     submitted_at = models.DateTimeField(null=True, blank=True)
@@ -70,7 +80,7 @@ class Submission(models.Model):
         ordering = ['-submitted_at']
         constraints = [
             models.UniqueConstraint(
-                fields=['assignment', 'enrollment_id'],
+                fields=['assignment', 'enrollment'],
                 name='unique_assignment_enrollment_submission',
             ),
         ]

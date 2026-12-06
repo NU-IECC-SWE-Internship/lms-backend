@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -9,7 +10,12 @@ class Quiz(models.Model):
     """Represents a quiz attached to a lesson."""
 
     quiz_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    lesson_id = models.UUIDField(db_index=True)
+    lesson = models.ForeignKey(
+        'courses.Lesson',
+        on_delete=models.CASCADE,
+        related_name='quizzes',
+        db_column='lesson_id',
+    )
     title = models.CharField(max_length=255)
     time_limit_minutes = models.PositiveIntegerField(null=True, blank=True)
     max_attempts = models.PositiveIntegerField(null=True, blank=True)
@@ -142,7 +148,12 @@ class QuizAttempt(models.Model):
         related_name='attempts',
         db_column='quiz_id',
     )
-    enrollment_id = models.UUIDField(db_index=True)
+    enrollment = models.ForeignKey(
+        'learning.Enrollment',
+        on_delete=models.CASCADE,
+        related_name='quiz_attempts',
+        db_column='enrollment_id',
+    )
     started_at = models.DateTimeField(auto_now_add=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     score = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
@@ -194,7 +205,14 @@ class QuizAnswer(models.Model):
         choices=GradingStatus.choices,
         default=GradingStatus.PENDING,
     )
-    graded_by = models.UUIDField(null=True, blank=True, db_index=True)
+    graded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='quiz_answer_grades',
+        db_column='graded_by',
+    )
     feedback = models.TextField(blank=True, default='')
     selected_options = models.ManyToManyField(
         QuestionOption,

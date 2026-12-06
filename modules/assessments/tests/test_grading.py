@@ -1,27 +1,28 @@
-import uuid
 from decimal import Decimal
 
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from ..models import Assignment, Grade, Question, Quiz, QuizAnswer, QuizAttempt, Submission
+from .helpers import create_assessment_context
 
 
 class GradingModuleTests(APITestCase):
     def setUp(self):
-        self.lesson_id = uuid.uuid4()
-        self.enrollment_id = uuid.uuid4()
-        self.instructor_id = uuid.uuid4()
+        ctx = create_assessment_context('grade')
+        self.lesson = ctx['lesson']
+        self.enrollment = ctx['enrollment']
+        self.instructor_id = ctx['instructor_user'].user_id
 
     def test_assignment_grade_crud_and_submission_status_sync(self):
         assignment = Assignment.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Lab 1',
             max_score=Decimal('50.00'),
         )
         submission = Submission.objects.create(
             assignment=assignment,
-            enrollment_id=self.enrollment_id,
+            enrollment=self.enrollment,
             answer_text='Completed lab.',
         )
 
@@ -81,7 +82,7 @@ class GradingModuleTests(APITestCase):
 
     def test_manual_quiz_answer_grading_recalculates_attempt_score(self):
         quiz = Quiz.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Essay Quiz',
             passing_score=Decimal('5.00'),
         )
@@ -93,7 +94,7 @@ class GradingModuleTests(APITestCase):
         )
         attempt = QuizAttempt.objects.create(
             quiz=quiz,
-            enrollment_id=self.enrollment_id,
+            enrollment=self.enrollment,
             status=QuizAttempt.Status.SUBMITTED,
             score=Decimal('0.00'),
         )

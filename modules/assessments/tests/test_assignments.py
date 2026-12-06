@@ -7,15 +7,19 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from ..models import Assignment, Submission
+from .helpers import create_assessment_context
 
 
 class AssignmentAndSubmissionCRUDTests(APITestCase):
     def setUp(self):
-        self.lesson_id = uuid.uuid4()
-        self.enrollment_id = uuid.uuid4()
+        ctx = create_assessment_context('assign')
+        self.lesson = ctx['lesson']
+        self.other_lesson = ctx['other_lesson']
+        self.enrollment = ctx['enrollment']
+        self.lesson_id = self.lesson.lesson_id
+        self.enrollment_id = self.enrollment.enrollment_id
 
     def test_assignment_crud_with_files_url_and_late_settings(self):
-        other_lesson_id = uuid.uuid4()
         files = [
             'https://cdn.example.com/starter-code.zip',
             'https://cdn.example.com/assignment-spec.pdf',
@@ -40,7 +44,7 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
         assignment_id = create_res.data['assignment_id']
 
         Assignment.objects.create(
-            lesson_id=other_lesson_id,
+            lesson=self.other_lesson,
             title='Other Assignment',
             max_score='50.00',
         )
@@ -62,13 +66,24 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
         self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Assignment.objects.filter(pk=assignment_id).exists())
 
-    def test_invalid_uuid_filter_returns_400(self):
+    def test_invalid_uuid_filter_and_nonexistent_fk_return_400(self):
         res = self.client.get('/api/assignments/?lesson_id=not-a-uuid')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+        bad_fk = self.client.post(
+            '/api/assignments/',
+            {
+                'lesson_id': str(uuid.uuid4()),
+                'title': 'Missing Lesson',
+                'max_score': '10.00',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_fk.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_submission_validation_late_detection_and_crud(self):
         past_assignment = Assignment.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Past Due Homework',
             max_score='20.00',
             due_at=timezone.now() - timedelta(hours=2),
@@ -117,7 +132,7 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
 
     def test_single_submission_per_enrollment_and_disallow_late_submission(self):
         strict_assignment = Assignment.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Strict Deadline Lab',
             max_score=Decimal('50.00'),
             due_at=timezone.now() - timedelta(minutes=30),
@@ -135,7 +150,7 @@ class AssignmentAndSubmissionCRUDTests(APITestCase):
         self.assertEqual(blocked_res.status_code, status.HTTP_400_BAD_REQUEST)
 
         open_assignment = Assignment.objects.create(
-            lesson_id=self.lesson_id,
+            lesson=self.lesson,
             title='Draftable Homework',
             max_score=Decimal('50.00'),
             due_at=timezone.now() + timedelta(days=1),

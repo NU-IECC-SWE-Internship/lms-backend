@@ -1,12 +1,19 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from modules.courses.models import Lesson
+from modules.learning.models import Enrollment
+
 from ..models import Assignment, Submission
 
 
 class AssignmentSerializer(serializers.ModelSerializer):
     """Serializer for Assignment CRUD operations."""
 
+    lesson_id = serializers.PrimaryKeyRelatedField(
+        source='lesson',
+        queryset=Lesson.objects.all(),
+    )
     files_url = serializers.ListField(
         child=serializers.CharField(max_length=500, allow_blank=False),
         required=False,
@@ -36,6 +43,10 @@ class SubmissionSerializer(serializers.ModelSerializer):
         source='assignment',
         queryset=Assignment.objects.all(),
     )
+    enrollment_id = serializers.PrimaryKeyRelatedField(
+        source='enrollment',
+        queryset=Enrollment.objects.all(),
+    )
 
     class Meta:
         model = Submission
@@ -53,15 +64,15 @@ class SubmissionSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         instance = self.instance
         assignment = attrs.get('assignment', instance.assignment if instance else None)
-        enrollment_id = attrs.get('enrollment_id', instance.enrollment_id if instance else None)
+        enrollment = attrs.get('enrollment', instance.enrollment if instance else None)
         status = attrs.get('status', instance.status if instance else Submission.Status.SUBMITTED)
         file_url = attrs.get('file_url', instance.file_url if instance else '')
         answer_text = attrs.get('answer_text', instance.answer_text if instance else '')
 
-        if assignment is not None and enrollment_id is not None:
+        if assignment is not None and enrollment is not None:
             duplicate_qs = Submission.objects.filter(
                 assignment=assignment,
-                enrollment_id=enrollment_id,
+                enrollment=enrollment,
             )
             if instance is not None:
                 duplicate_qs = duplicate_qs.exclude(pk=instance.pk)
