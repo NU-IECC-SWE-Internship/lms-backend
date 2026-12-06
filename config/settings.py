@@ -39,7 +39,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'api_gateway',
-    'modules.assessments',
+    'modules.accounts.apps.AccountsConfig',
+    'modules.courses.apps.CoursesConfig',
+    'modules.learning.apps.LearningConfig',
+    'modules.community.apps.CommunityConfig',
+    'modules.assessments.apps.AssessmentsConfig',
 ]
 
 MIDDLEWARE = [
@@ -128,3 +132,5 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+AUTH_USER_MODEL = "accounts.User"
