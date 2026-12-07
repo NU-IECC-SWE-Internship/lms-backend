@@ -38,10 +38,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'api_gateway',
     'modules.accounts.apps.AccountsConfig',
-    "modules.courses.apps.CoursesConfig",
-    "modules.learning.apps.LearningConfig",
-"modules.community.apps.CommunityConfig",
+    'modules.courses.apps.CoursesConfig',
+    'modules.learning.apps.LearningConfig',
+    'modules.community.apps.CommunityConfig',
+    'modules.audit_log.apps.AuditLogConfig',
+    'modules.notifications.apps.NotificationsConfig',
+    'modules.assessments.apps.AssessmentsConfig',
 ]
 
 MIDDLEWARE = [
