@@ -169,3 +169,22 @@ class LiveSession(models.Model):
     )
     meeting_url = models.URLField(max_length=500)
     starts_at = models.DateTimeField()
+
+
+class CourseCoordinator(models.Model):
+    assignment_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="coordinator_assignments")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="course_coordinator_assignments")
+    assigned_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20)
+
+
+class CourseRequest(models.Model):
+    request_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instructor = models.ForeignKey("accounts.Instructor", on_delete=models.PROTECT, related_name="course_requests")
+    reviewed_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_course_requests")
+    proposed_title = models.CharField(max_length=100)
+    description = models.TextField()
+    status = models.CharField(max_length=20)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
