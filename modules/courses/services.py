@@ -3,7 +3,9 @@ from django.core.exceptions import ValidationError
 from .models import (
     Category,
     Course,
+    CourseCoordinator,
     CoursePrerequisite,
+    CourseRequest,
     Lesson,
     LessonResource,
     LiveSession,
@@ -225,3 +227,70 @@ def update_live_session(*, live_session_id, **fields):
 
 def delete_live_session(*, live_session_id):
     get_live_session(live_session_id=live_session_id).delete()
+
+#create
+def create_course_coordinator(*, course, user, status):
+    instance = CourseCoordinator(
+        course=course,
+        user=user,
+        status=status,
+    )
+    instance.full_clean()
+    instance.save()
+    return instance
+
+def create_course_request(
+    *,
+    instructor,
+    proposed_title,
+    description,
+    status,
+    reviewed_by=None,
+    reviewed_at=None,
+):
+    instance = CourseRequest(
+        instructor=instructor,
+        reviewed_by=reviewed_by,
+        proposed_title=proposed_title,
+        description=description,
+        status=status,
+        reviewed_at=reviewed_at,
+    )
+    instance.full_clean()
+    instance.save()
+    return instance
+
+
+#read
+def list_course_coordinators():
+    return CourseCoordinator.objects.order_by('assigned_at', 'pk')
+
+def get_course_coordinator(*, assignment_id):
+    return CourseCoordinator.objects.get(pk=assignment_id)
+
+def list_course_requests():
+    return CourseRequest.objects.order_by('requested_at', 'pk')
+
+def get_course_request(*, request_id):
+    return CourseRequest.objects.get(pk=request_id)
+
+
+#update
+def update_course_coordinator(*, assignment_id, **fields):
+    instance = get_course_coordinator(assignment_id=assignment_id)
+    return _update(instance, ('course', 'user', 'status'), fields)
+
+def update_course_request(*, request_id, **fields):
+    instance = get_course_request(request_id=request_id)
+    return _update(
+        instance,
+        ('instructor', 'reviewed_by', 'proposed_title', 'description', 'status', 'reviewed_at'),
+        fields,
+    )
+
+#delte
+def delete_course_coordinator(*, assignment_id):
+    get_course_coordinator(assignment_id=assignment_id).delete()
+
+def delete_course_request(*, request_id):
+    get_course_request(request_id=request_id).delete()
