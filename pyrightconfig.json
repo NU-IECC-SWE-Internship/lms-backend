@@ -1,5 +1,12 @@
 {
+  "include": [
+    "api_gateway",
+    "config",
+    "modules"
+  ],
   "venvPath": ".",
   "venv": ".venv",
-  "extraPaths": ["."]
+  "extraPaths": [
+    "."
+  ]
 }
