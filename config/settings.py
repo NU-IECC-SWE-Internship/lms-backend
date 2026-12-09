@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'modules.audit_log.apps.AuditLogConfig',
     'modules.notifications.apps.NotificationsConfig',
     'modules.assessments.apps.AssessmentsConfig',
+    'modules.commerce.apps.CommerceConfig',
 ]
 
 MIDDLEWARE = [

@@ -4,6 +4,8 @@
     "config",
     "modules"
   ],
+  "venvPath": ".",
+  "venv": ".venv",
   "extraPaths": [
     "."
   ]
